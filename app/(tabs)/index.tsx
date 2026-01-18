@@ -1,98 +1,153 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+// app/(tabs)/index.tsx
+import { useRouter } from "expo-router";
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import { HelloWave } from "@/components/hello-wave";
+import { ThemedText } from "@/components/themed-text";
+import { ThemedView } from "@/components/themed-view";
+import { useAuth } from "@/contexts/auth-context"; // adjust path if needed
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  const { user, logout } = useAuth();
+  const router = useRouter();
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+  const displayName = user.name || "there";
+  const avatarInitial = user.name?.charAt(0).toUpperCase() || "U";
+
+  const handleLogout = async () => {
+    await logout();
+    router.replace("/login");
+  };
+
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Avatar + Greeting */}
+        <View style={styles.profileHeader}>
+          <View style={styles.avatarContainer}>
+            <ThemedText type="title" style={styles.avatarText}>
+              {avatarInitial}
+            </ThemedText>
+          </View>
+          <ThemedView style={styles.titleContainer}>
+            <ThemedText type="title">Hi, {displayName}!</ThemedText>
+            <HelloWave />
+          </ThemedView>
+          <ThemedText style={styles.subtitle}>
+            You're signed in with Apple 🍎
+          </ThemedText>
+        </View>
+
+        {/* User Info Card */}
+        <ThemedView style={styles.card}>
+          <ThemedText type="subtitle">Account Details</ThemedText>
+          {user.email && (
+            <ThemedText style={styles.infoText}>Email: {user.email}</ThemedText>
+          )}
+          <ThemedText style={styles.infoText}>
+            User ID: {user.id ? `${user.id.slice(0, 12)}...` : "N/A"}
+          </ThemedText>
+        </ThemedView>
+
+        {/* Logout Button */}
+        <ThemedView style={styles.card}>
+          <ThemedText type="subtitle">Sign Out</ThemedText>
+          <Pressable style={styles.logoutButton} onPress={handleLogout}>
+            <ThemedText style={styles.logoutText}>Logout</ThemedText>
+          </Pressable>
+        </ThemedView>
+
+        {/* Optional extra space/content */}
+        <ThemedView style={styles.card}>
+          <ThemedText type="default">
+            Add your app content here — lists, feeds, settings, etc.
+          </ThemedText>
+        </ThemedView>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  safeArea: {
+    flex: 1,
+    backgroundColor: "#fff", // matches your light background
   },
-  stepContainer: {
-    gap: 8,
+  scrollContent: {
+    paddingHorizontal: 20,
+    paddingBottom: 40, // extra bottom space so last card isn't cramped
+  },
+  profileHeader: {
+    alignItems: "center",
+    marginTop: 40, // generous top breathing room after safe area
+    marginBottom: 40,
+  },
+  avatarContainer: {
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: "#e0e0e0",
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 16,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  avatarText: {
+    fontSize: 48,
+    color: "#666",
+  },
+  titleContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
     marginBottom: 8,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  subtitle: {
+    fontSize: 16,
+    color: "#666",
+    textAlign: "center",
+  },
+  card: {
+    gap: 12,
+    marginBottom: 24,
+    padding: 20,
+    borderRadius: 16,
+    backgroundColor: Platform.OS === "ios" ? "#ffffff99" : "#ffffff",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    elevation: 4,
+  },
+  infoText: {
+    fontSize: 16,
+    color: "#333",
+  },
+  logoutButton: {
+    marginTop: 8,
+    paddingVertical: 14,
+    paddingHorizontal: 32,
+    backgroundColor: "#ff3b30",
+    borderRadius: 12,
+    alignItems: "center",
+  },
+  logoutText: {
+    color: "#fff",
+    fontWeight: "600",
+    fontSize: 18,
   },
 });
